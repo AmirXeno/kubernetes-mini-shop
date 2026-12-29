@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>کیبورد KB01 | فروشگاه آزمایشی کوبرنتیز</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162a33;background:#f8f9f6;font:16px/1.95 Tahoma,Arial,sans-serif}
+header,footer,main{max-width:1120px;margin:auto;padding:0 5%}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{height:94px}header b{font:800 21px Arial;letter-spacing:2px}header b span{color:#147765}header small{border:1px solid #becdc6;border-radius:20px;padding:3px 14px}
+main{display:grid;grid-template-columns:1.28fr 1fr;direction:ltr;align-items:center;gap:6%;padding-block:7vh 9vh}
+article{direction:rtl}figure{margin:0;background:#d2e3dd;border-radius:24px;aspect-ratio:1.1;display:grid;place-items:center;position:relative;overflow:hidden;background-image:repeating-linear-gradient(130deg,#ffffff18 0 1px,transparent 1px 14px)}
+figcaption{position:absolute;bottom:6%;left:7%;font:13px monospace;letter-spacing:2px;color:#425d59}
+#board{width:85%;display:grid;gap:3px;transform:rotate(-13deg) skewX(5deg);background:#263944;border:7px solid #394d58;border-radius:11px;box-shadow:0 7px 0 #14252d,0 24px 24px #17364142}
+#board div{display:flex;gap:3px}i{flex:1;background:#f6f1e4;color:#273d43;border-radius:3px;text-align:center;font:700 clamp(6px,.8vw,11px)/2.35 monospace;border-bottom:3px solid #b8bdb8}
+i.w{flex:1.9;background:#91b3ad;border-color:#587b78}i.s{flex:6}i.a{background:#ff935c;border-color:#c36134}
+h1{font-size:clamp(28px,3vw,42px);line-height:1.5;margin:12px 0 0}article>small{font:600 13px monospace;color:#13725f;letter-spacing:2px}
+p,footer{color:#52656a;font-size:14px}.row{margin:26px 0;border-block:1px solid #d5ded9;padding:16px 0}strong{font-size:24px}#stock{color:#066554}button{border:0;width:100%;padding:12px;background:#124d45;color:white;border-radius:12px;font:inherit;cursor:pointer}button:hover{background:#0b3831}button:disabled{opacity:.65}#status{display:block;text-align:center;margin-top:8px;font-size:13px}footer{border-top:1px solid #d5ded9;padding-block:20px}footer b{font:12px monospace;letter-spacing:1px}
+@media(max-width:750px){main{display:block;padding-block:10px 24px}figcaption{display:none}figure{aspect-ratio:1.6;margin-bottom:24px}header{height:74px}header b{font-size:16px}article{padding:0 4px}#board{max-width:420px}i{font-size:clamp(6px,1.9vw,10px)}.row{margin:15px 0}}
+</style>
+<header dir="ltr"><b>MINI SHOP<span> / LAB</span></b><small dir="rtl">فروشگاه آزمایشی</small></header>
+<main><figure aria-label="طرح یک کیبورد با کلیدهای کرم و نارنجی"><div id="board" aria-hidden="true"></div><figcaption>KB01 / DEMO</figcaption></figure>
+<article><small dir="ltr">MINI SHOP  /  KB01</small><h1>کیبورد <bdi>KB01</bdi></h1>
+<p>قیمت و موجودی این کالای نمونه از سرویس‌های فروشگاه روی کوبرنتیز خوانده می‌شود. برای ارسال یک درخواست تازه، دکمهٔ زیر را بزن.</p>
+<div aria-live="polite"><div class="row"><strong id="price">—</strong><span id="stock">—</span></div></div>
+<button id="refresh">بررسی دوبارهٔ قیمت و موجودی</button><output id="status" aria-live="polite"></output>
+</article></main>
+<footer><span>این صفحه برای تمرین است و امکان خرید ندارد.</span><b dir="ltr">POD ECHO / KUBERNETES</b></footer>
+<script>
+const el=id=>document.getElementById(id);
+for(const line of ['Esc 1 2 3 4 5 6 7 8 9 0 - = Del','Tab Q W E R T Y U I O P [ ]','Caps A S D F G H J K L ; Enter','Shift Z X C V B N M , . / Shift','Ctrl Fn Alt Space Alt ← ↑ ↓ →']){
+const row=document.createElement('div');for(const ch of line.split(' ')){const key=document.createElement('i');key.className=ch==='Space'?'s':ch==='Esc'||ch==='Enter'?'w a':ch.length>1?'w':'';key.textContent=ch==='Space'?' ':ch;row.append(key)}el('board').append(row)}
+async function load(){
+el('refresh').disabled=true;el('status').textContent='در حال دریافت اطلاعات…';
+const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);
+try{const r=await fetch('/api/shop',{cache:'no-store',signal:c.signal});if(!r.ok)throw Error();const v=await r.json();if(v.sku!=='kb01'||v.currency!=='USD'||![v.price,v.available].every(s=>/^\d{1,6}$/.test(s)))throw Error();
+el('price').textContent=Number(v.price).toLocaleString('fa-IR')+' دلار';
+el('stock').textContent=Number(v.available).toLocaleString('fa-IR')+' عدد در انبار';
+el('status').textContent='آخرین بررسی در '+new Date().toLocaleTimeString('fa-IR');
+}catch{el('stock').textContent=el('price').textContent='—';el('status').textContent='دریافت اطلاعات ممکن نشد. دوباره تلاش کن.'}finally{clearTimeout(timer);el('refresh').disabled=false}}
+el('refresh').onclick=load;load()
+</script></html>

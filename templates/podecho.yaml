@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: podecho-lab
+  labels:
+    app.kubernetes.io/part-of: podecho
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podecho
+  namespace: podecho-lab
+spec:
+  replicas: 2
+  revisionHistoryLimit: 2
+  progressDeadlineSeconds: 180
+  minReadySeconds: 3
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: podecho
+  template:
+    metadata:
+      labels:
+        app: podecho
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 5
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: ["worker-a", "worker-b"]
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app: podecho
+            topologyKey: kubernetes.io/hostname
+      containers:
+      - name: http
+        image: busybox:1.37.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: POD
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: NODE
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        command: ["/bin/sh", "-ec"]
+        args:
+        - |
+          cd /www
+          printf 'PodEcho v1 | pod=%s | node=%s\n' "$POD" "$NODE" > index.html
+          printf 'ok\n' > healthz
+          exec httpd -f -p 8080 -h /www
+        ports:
+        - name: http
+          containerPort: 8080
+        resources:
+          requests:
+            cpu: 5m
+            memory: 8Mi
+          limits:
+            cpu: 50m
+            memory: 32Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: ["ALL"]
+        volumeMounts:
+        - name: site
+          mountPath: /www
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+          timeoutSeconds: 2
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          periodSeconds: 20
+          timeoutSeconds: 2
+      volumes:
+      - name: site
+        emptyDir:
+          sizeLimit: 1Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: podecho
+  namespace: podecho-lab
+spec:
+  type: ClusterIP
+  selector:
+    app: podecho
+  ports:
+  - port: 80
+    targetPort: http
+    name: http
